@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"time"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 )
@@ -21,8 +23,12 @@ func main() {
 	app := fiber.New()
 
 	// 1. Setup CORS agar Frontend bisa akses
+	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
+	if allowedOrigins == "" {
+		allowedOrigins = "http://localhost:3000"
+	}
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: "http://localhost:3000",
+		AllowOrigins: allowedOrigins,
 		AllowHeaders: "Origin, Content-Type, Accept",
 	}))
 
@@ -53,6 +59,10 @@ func main() {
 		})
 	})
 
-	fmt.Println("Server running on port 8080")
-	app.Listen(":8080")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	fmt.Printf("Server running on port %s (allowed origins: %s)\n", port, allowedOrigins)
+	app.Listen(":" + port)
 }

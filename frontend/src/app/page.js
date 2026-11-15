@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Calendar, Clock, MapPin, CheckCircle, CreditCard, Loader2, Info } from "lucide-react";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 export default function Home() {
   const [date, setDate] = useState("");
@@ -8,9 +10,8 @@ export default function Home() {
   const [selectedCourt, setSelectedCourt] = useState(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [times, setTimes] = useState([]);
 
-  const times = ["08:00", "09:00", "10:00", "16:00", "17:00", "18:00", "19:00", "20:00"];
-  
   // TOTALITAS ENGLISH DESCRIPTIONS & LOCAL IMAGES
   const courts = [
     { 
@@ -41,19 +42,44 @@ export default function Home() {
     },
   ];
 
+  useEffect(() => {
+    fetch(`${API_URL}/api/slots`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load slots");
+        return res.json();
+      })
+      .then((data) => setTimes(data.times || []))
+      .catch((err) => console.error(err));
+  }, []);
+
   const handleBooking = async () => {
     setLoading(true);
-    // Payment Simulation (Bonus Point)
-    setTimeout(() => {
-      setResult({ 
-        date, 
-        time: selectedTime, 
+    try {
+      const res = await fetch(`${API_URL}/api/book`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date,
+          time: selectedTime,
+          court: selectedCourt.name,
+        }),
+      });
+      if (!res.ok) throw new Error("Booking failed");
+      const data = await res.json();
+      setResult({
+        date,
+        time: selectedTime,
         court: selectedCourt.name,
         price: selectedCourt.price,
-        image: selectedCourt.image
+        image: selectedCourt.image,
+        bookingId: data.data?.id,
       });
+    } catch (err) {
+      console.error(err);
+      alert("Booking failed, please try again.");
+    } finally {
       setLoading(false);
-    }, 2000);
+    }
   };
 
   if (result) {
@@ -64,7 +90,7 @@ export default function Home() {
             <CheckCircle className="w-8 h-8 text-green-600" />
           </div>
           <h2 className="text-xl font-bold text-center text-gray-800">Booking Confirmed!</h2>
-          <p className="text-center text-gray-500 text-xs mb-4">Transaction ID: #BK-{Math.floor(Math.random() * 10000)}</p>
+          <p className="text-center text-gray-500 text-xs mb-4">Transaction ID: {result.bookingId || `#BK-${Math.floor(Math.random() * 10000)}`}</p>
           
           {/* Menampilkan gambar lokal di halaman sukses */}
           <div className="h-32 w-full rounded-xl overflow-hidden mb-4">
