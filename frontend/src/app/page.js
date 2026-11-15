@@ -2,7 +2,9 @@
 import { useState, useEffect } from "react";
 import { Calendar, Clock, MapPin, CheckCircle, CreditCard, Loader2, Info } from "lucide-react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+// Same-origin by default: in production Vercel rewrites /api/* to the backend service.
+// For local dev with plain `next dev`, set NEXT_PUBLIC_API_URL=http://localhost:8080
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
 export default function Home() {
   const [date, setDate] = useState("");
