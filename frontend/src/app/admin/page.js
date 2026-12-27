@@ -1,9 +1,10 @@
 ﻿"use client";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { LayoutDashboard, CalendarCheck2, Banknote, Clock3, LogIn, RefreshCw, CheckCircle2, CircleDot, LogOut, Shield } from "lucide-react";
+import { LayoutDashboard, CalendarCheck2, Banknote, Clock3, LogIn, RefreshCw, CheckCircle2, LogOut, Shield } from "lucide-react";
 import { saveBookings, formatIDR, formatDateID, getBookingsSnapshot, getBookingsServerSnapshot, subscribeBookings } from "@/lib/booking";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 const STATUS_FLOW = ["Pending", "Lunas", "Check-in"];
 const emptySubscribe = () => () => {};
 const getMountedSnapshot = () => true;
@@ -16,8 +17,27 @@ export default function AdminPage() {
   });
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
+  const [remoteBookings, setRemoteBookings] = useState([]);
+  const [loadingRemote, setLoadingRemote] = useState(false);
   const mounted = useSyncExternalStore(emptySubscribe, getMountedSnapshot, getMountedServerSnapshot);
-  const bookings = useSyncExternalStore(subscribeBookings, getBookingsSnapshot, getBookingsServerSnapshot);
+  const localBookings = useSyncExternalStore(subscribeBookings, getBookingsSnapshot, getBookingsServerSnapshot);
+  const bookings = API_URL ? remoteBookings : localBookings;
+
+  const refreshRemote = useCallback(async () => {
+    if (!API_URL) return;
+    setLoadingRemote(true);
+    try {
+      const r = await fetch(`${API_URL}/api/bookings`);
+      const data = await r.json();
+      setRemoteBookings(Array.isArray(data?.data) ? data.data : []);
+    } catch {
+      setRemoteBookings([]);
+    } finally {
+      setLoadingRemote(false);
+    }
+  }, []);
+
+  useEffect(() => { if (API_URL && authed) refreshRemote(); }, [authed, refreshRemote]);
 
   const stats = useMemo(() => {
     const total = bookings.length;
@@ -41,7 +61,18 @@ export default function AdminPage() {
 
   const logout = () => { window.sessionStorage.removeItem("diro_admin"); setAuthed(false); };
 
-  const setStatus = (id, status) => {
+  const setStatus = async (id, status) => {
+    if (API_URL) {
+      try {
+        await fetch(`${API_URL}/api/bookings/${encodeURIComponent(id)}/status`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        await refreshRemote();
+      } catch { /* ignore */ }
+      return;
+    }
     const next = bookings.map((b) => (b.id === id ? { ...b, status } : b));
     saveBookings(next);
     window.dispatchEvent(new Event("diro-bookings"));
@@ -105,8 +136,8 @@ export default function AdminPage() {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
             <p className="text-sm text-slate-600 mt-1">Ringkasan operasional dan transaksi booking.</p>
           </div>
-          <button onClick={() => window.dispatchEvent(new Event("diro-bookings"))} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
-            <RefreshCw className="w-4 h-4" /> Refresh
+          <button onClick={() => (API_URL ? refreshRemote() : window.dispatchEvent(new Event("diro-bookings")))} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <RefreshCw className={`w-4 h-4 ${loadingRemote ? "animate-spin" : ""}`} /> Refresh
           </button>
         </div>
 
@@ -159,31 +190,31 @@ export default function AdminPage() {
                     <th className="text-left font-semibold px-4 py-3">Total</th>
                     <th className="text-left font-semibold px-4 py-3">Metode</th>
                     <th className="text-left font-semibold px-4 py-3">Status</th>
-                    <th className="text-right font-semibold px-5 py-3">Aksi</th>
+                    <th className="text-left font-semibold px-4 py-3">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {bookings.map((b) => (
-                    <tr key={b.id} className="hover:bg-slate-50/60">
-                      <td className="px-5 py-3 font-mono text-xs text-slate-700 whitespace-nowrap">{b.id}</td>
-                      <td className="px-4 py-3 min-w-[160px]">
-                        <p className="font-medium text-slate-900 break-words">{b.customerName}</p>
-                        <p className="text-xs text-slate-500 break-words">{b.customerPhone}</p>
+                    <tr key={b.id} className="border-t border-slate-100 align-top">
+                      <td className="px-5 py-3 font-mono text-xs text-slate-800 break-all">{b.id}</td>
+                      <td className="px-4 py-3 min-w-[180px]">
+                        <p className="font-medium text-slate-900 break-words">{b.customerName || b.name || "-"}</p>
+                        <p className="text-xs text-slate-500 break-words">{b.customerPhone || b.phone || "-"}</p>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="text-slate-800">{formatDateID(b.date)}</p>
+                      <td className="px-4 py-3 min-w-[150px]">
+                        <p className="text-slate-900">{formatDateID(b.date)}</p>
                         <p className="text-xs text-slate-500">{b.time} WIB</p>
                       </td>
-                      <td className="px-4 py-3 text-slate-700 min-w-[150px] break-words">{b.courtShort || b.courtName}</td>
-                      <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">{b.priceLabel || formatIDR(b.price)}</td>
-                      <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{b.paymentMethod || "-"}</td>
+                      <td className="px-4 py-3 min-w-[180px] text-slate-700 break-words">{b.courtName || b.court}</td>
+                      <td className="px-4 py-3 font-semibold text-emerald-700 whitespace-nowrap">{b.priceLabel || formatIDR(b.price)}</td>
+                      <td className="px-4 py-3 text-slate-600 min-w-[120px] break-words">{b.paymentMethod || "Online"}</td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${b.status === "Check-in" ? "bg-emerald-100 text-emerald-800" : b.status === "Lunas" ? "bg-sky-100 text-sky-800" : "bg-amber-100 text-amber-800"}`}>
-                          <CircleDot className="w-3 h-3" /> {b.status || "Pending"}
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${b.status === "Check-in" ? "bg-emerald-100 text-emerald-800" : b.status === "Lunas" ? "bg-sky-100 text-sky-800" : b.status === "Cancelled" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}`}>
+                          {b.status || "Pending"}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-right">
-                        <button onClick={() => cycleStatus(b)} className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 border border-transparent hover:border-emerald-100">
+                      <td className="px-4 py-3">
+                        <button onClick={() => cycleStatus(b)} className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
                           Ubah Status
                         </button>
                       </td>

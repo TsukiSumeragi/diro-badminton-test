@@ -138,7 +138,15 @@ export default function Home() {
       const res = await fetch(`${API_URL}/api/book`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, time: selectedTime, court: selectedCourt.name, name: customerName.trim(), phone: customerPhone.trim() }),
+        body: JSON.stringify({
+          date,
+          time: selectedTime,
+          court: selectedCourt.name,
+          name: customerName.trim(),
+          phone: customerPhone.trim(),
+          paymentMethod: base.paymentMethod,
+          price: selectedPrice,
+        }),
       });
       if (!res.ok) throw new Error("Booking failed");
       const data = await res.json();

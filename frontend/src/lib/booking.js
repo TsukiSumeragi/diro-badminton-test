@@ -12,7 +12,7 @@
     primeLabel: "17.00-22.00",
     facilities: ["Karpet Vinyl BWF", "Pencahayaan LED", "Area duduk", "Skor manual"],
     desc: "Lapangan standar turnamen dengan grip stabil dan pantulan shuttle konsisten.",
-    image: "/COURT A.jpg",
+    image: "/court-a.jpg",
   },
   {
     id: 2,
@@ -27,7 +27,7 @@
     primeLabel: "17.00-22.00",
     facilities: ["Karpet Vinyl BWF", "Pencahayaan LED", "Area duduk", "Skor manual"],
     desc: "Kondisi setara Court 1, ideal untuk latihan rutin maupun sparring.",
-    image: "/court b.jpg",
+    image: "/court-b.jpg",
   },
   {
     id: 3,
@@ -42,7 +42,7 @@
     primeLabel: "17.00-22.00",
     facilities: ["Lantai parquet kayu", "Sirkulasi udara baik", "Area duduk", "Skor manual"],
     desc: "Lantai kayu dengan pantulan alami, nyaman untuk sesi santai hingga serius.",
-    image: "/court c.jpeg",
+    image: "/court-c.jpeg",
   },
   {
     id: 4,
@@ -57,7 +57,7 @@
     primeLabel: "17.00-22.00",
     facilities: ["Vinyl premium", "LED anti-silau", "Bench pemain", "Air mineral"],
     desc: "Pengalaman bermain premium dengan pencahayaan anti-silau dan permukaan VIP.",
-    image: "/COURT A.jpg",
+    image: "/court-a.jpg",
   },
 ];
 
